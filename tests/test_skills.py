@@ -1,0 +1,87 @@
+import pytest
+
+from rqark_sandbox.config import image_ref
+from rqark_sandbox.prompts.skills import SkillsPrompt
+from rqark_sandbox.tools import WORKSPACE_TOOLS, swap_tools
+from rqark_sandbox.tools.skill import Skill
+
+
+class Result:
+    def __init__(self, stdout: str = '', exit_code: int = 0):
+        self.stdout = stdout
+        self.stderr = ''
+        self.exit_code = exit_code
+
+
+class FakeWorkspace:
+    container_name = 'rqark-user-u1-workspace'
+    workdir = '/workspace/repo'
+
+    def __init__(self, listing: str = '', files: dict | None = None):
+        self.listing = listing
+        self.files = files or {}
+        self.scripts: list[str] = []
+
+    async def shell(self, command, cwd=None, timeout=60, interpreter='/bin/sh'):
+        return self.run_shell(command)
+
+    def run_shell(self, command, cwd=None, timeout=60, interpreter='/bin/sh'):
+        self.scripts.append(command)
+        if command.startswith('find'):
+            return Result(self.listing)
+        for path, text in self.files.items():
+            if path in command:
+                return Result(text)
+        return Result()
+
+    def to_container_path(self, path, default='.'):
+        return f'{self.workdir}/{path or default}'
+
+
+LISTING = '/workspace/.rqark/skills/pdf-forms\x001700000000.0\x00120\x00'
+SKILL_MD = '---\nname: pdf-forms\ndescription: fill and flatten AcroForm PDFs\n---\n\n# Fill a form\n'
+
+
+def workspace(**kwargs) -> FakeWorkspace:
+    return FakeWorkspace(LISTING, {'/workspace/.rqark/skills/pdf-forms/SKILL.md': SKILL_MD}, **kwargs)
+
+
+async def test_the_prompt_lists_the_skills_of_the_container():
+    text = await SkillsPrompt(workspace()).get_messages()
+    assert text == '## Skills\n\n- pdf-forms: fill and flatten AcroForm PDFs'
+
+
+async def test_the_prompt_is_none_when_the_container_has_no_skills():
+    assert await SkillsPrompt(FakeWorkspace()).get_messages() is None
+
+
+async def test_the_tool_returns_the_container_directory():
+    result = await Skill(workspace()).run(name='pdf-forms')
+    assert '# Fill a form' in result
+    assert 'Skill directory: /workspace/.rqark/skills/pdf-forms' in result
+
+
+async def test_the_tool_reports_an_unknown_name_as_an_error():
+    assert await Skill(workspace()).run(name='nope') == "Error: unknown skill 'nope'"
+
+
+def test_the_skill_tool_is_registered_for_swap():
+    assert WORKSPACE_TOOLS['skill'] is Skill
+    tools = swap_tools([Skill(FakeWorkspace())], workspace())
+    assert isinstance(tools[0], Skill)
+
+
+def test_an_image_digest_wins_over_its_tag():
+    assert image_ref('ghcr.io/x/y', 'sha256:abc') == 'ghcr.io/x/y@sha256:abc'
+    assert image_ref('ghcr.io/x/y', '') == 'ghcr.io/x/y'
+
+
+def test_a_workspace_without_an_image_uses_the_default():
+    from rqark_sandbox import config
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(config, 'DEFAULT_IMAGE', 'ghcr.io/x/y')
+        patch.setattr(config, 'DEFAULT_IMAGE_DIGEST', '')
+        from rqark_sandbox.workspace import Workspace
+
+        assert Workspace('u1').image == 'ghcr.io/x/y'
