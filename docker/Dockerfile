@@ -38,8 +38,6 @@ RUN curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash
 
 RUN git config --system --add safe.directory '*'
 
-# The agent works here; the volume is mounted over it, so the image only has to
-# exist, not carry state.
 WORKDIR /workspace
 
 ENV PATH="/root/.local/bin:${PATH}"

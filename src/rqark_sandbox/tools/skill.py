@@ -10,7 +10,6 @@ from rqark_sandbox.tools.base import WorkspaceTool
 
 
 class Skill(WorkspaceTool):
-    """The skill tool of a sandboxed agent: same body, container paths."""
 
     @property
     def name(self) -> str:

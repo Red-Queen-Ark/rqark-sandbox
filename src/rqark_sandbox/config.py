@@ -15,11 +15,6 @@ DEFAULT_IMAGE_DIGEST = os.getenv('SANDBOX_IMAGE_DIGEST', '')
 
 
 def image_ref(name: str | None = None, digest: str | None = None) -> str:
-    """The image a new container starts from.
-
-    A digest wins over a tag: a later push to the same tag cannot change what a
-    container is created from. Deployments set both; nothing floats silently.
-    """
     name = name or DEFAULT_IMAGE
     digest = DEFAULT_IMAGE_DIGEST if digest is None else digest
     if not digest:

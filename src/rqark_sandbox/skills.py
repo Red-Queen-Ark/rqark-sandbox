@@ -9,12 +9,6 @@ SANDBOX_SOURCE = 'sandbox'
 
 
 class WorkspaceSkillSource:
-    """The skills root of a sandbox container, read through the workspace shell.
-
-    It is a ``SkillSource``, so the scanning and the frontmatter parsing stay in
-    ``rqark_app`` and this only answers how to list a directory and read a file.
-    """
-
     def __init__(self, workspace: Workspace, root: str = SKILLS_ROOT):
         self.workspace = workspace
         self.root = root
@@ -25,7 +19,6 @@ class WorkspaceSkillSource:
 
     @property
     def token(self) -> str:
-        """One cache space per container: two users share the same container path."""
         return f'{self.source}:{self.workspace.container_name}'
 
     def dirs(self) -> list[tuple[str, str, float, int]]:

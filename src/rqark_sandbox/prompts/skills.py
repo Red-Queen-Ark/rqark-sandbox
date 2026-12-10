@@ -10,12 +10,6 @@ _HEAD = '## Skills'
 
 
 class SkillsPrompt(BasePrompt):
-    """The skills of this container, listed through the workspace shell.
-
-    Swapped in for ``rqark_app.prompts.skills.SkillsPrompt``, whose source reads
-    a host directory; inside a sandbox the same root lives in the volume.
-    """
-
     priority = 55
 
     def __init__(self, workspace: Workspace):
