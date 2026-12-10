@@ -2,6 +2,7 @@ import pytest
 
 from rqark_sandbox.config import image_ref
 from rqark_sandbox.prompts.skills import SkillsPrompt
+from rqark_sandbox.skills import SKILLS_ROOT, WorkspaceSkillSource
 from rqark_sandbox.tools import WORKSPACE_TOOLS, swap_tools
 from rqark_sandbox.tools.skill import Skill
 
@@ -85,3 +86,20 @@ def test_a_workspace_without_an_image_uses_the_default():
         from rqark_sandbox.workspace import Workspace
 
         assert Workspace('u1').image == 'ghcr.io/x/y'
+
+
+def test_the_source_reports_the_container_root_and_its_own_cache_space():
+    source = WorkspaceSkillSource(workspace())
+
+    assert source.source == 'sandbox'
+    assert source.root == SKILLS_ROOT
+    assert source.token == 'sandbox:rqark-user-u1-workspace'
+    assert [row[0] for row in source.dirs()] == ['pdf-forms']
+
+
+def test_a_root_that_is_not_there_lists_nothing():
+    class Missing(FakeWorkspace):
+        def run_shell(self, command, cwd=None, timeout=60, interpreter='/bin/sh'):
+            return Result('', exit_code=1)
+
+    assert WorkspaceSkillSource(Missing()).dirs() == []

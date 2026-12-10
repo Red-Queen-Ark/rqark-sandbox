@@ -1,10 +1,11 @@
 import asyncio
 from typing import Any
 
-from rqark_app.skills.loader import SkillLoader
+from rqark_app.skills import SkillLoader
 from rqark_app.tools.skill import MAX_BODY_CHARS
 from rqark_core.types.tool import ToolContext
 
+from rqark_sandbox.skills import WorkspaceSkillSource
 from rqark_sandbox.tools.base import WorkspaceTool
 
 
@@ -21,7 +22,7 @@ class Skill(WorkspaceTool):
 
     @property
     def loader(self) -> SkillLoader:
-        return SkillLoader(self.workspace)
+        return SkillLoader(WorkspaceSkillSource(self.workspace))
 
     def tool_prompt(self, ctx: ToolContext | None = None) -> str:
         return _prompt
@@ -32,11 +33,7 @@ class Skill(WorkspaceTool):
             'function': {
                 'name': self.name,
                 'description': 'Load a skill: returns the body of its SKILL.md, truncated, and the directory of the skill so you can read the rest and run its scripts. `name` must be one of the names on the Skills list.',
-                'parameters': {
-                    'type': 'object',
-                    'properties': {'name': {'type': 'string', 'description': 'The skill name, exactly as it appears on the Skills list.'}},
-                    'required': ['name'],
-                },
+                'parameters': {'type': 'object', 'properties': {'name': {'type': 'string', 'description': 'The skill name, exactly as it appears on the Skills list.'}}, 'required': ['name']},
             },
         }
 
