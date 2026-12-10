@@ -3,7 +3,7 @@ import asyncio
 from rqark_app.skills import SkillLoader
 from rqark_core.types.prompt import BasePrompt, PromptContext
 
-from rqark_sandbox.skills import WorkspaceSkillSource
+from rqark_sandbox.skill_source import WorkspaceSkillSource
 from rqark_sandbox.workspace import Workspace
 
 _HEAD = '## Skills'

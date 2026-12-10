@@ -2,7 +2,7 @@ import pytest
 
 from rqark_sandbox.config import image_ref
 from rqark_sandbox.prompts.skills import SkillsPrompt
-from rqark_sandbox.skills import SKILLS_ROOT, WorkspaceSkillSource
+from rqark_sandbox.skill_source import SKILLS_ROOT, WorkspaceSkillSource
 from rqark_sandbox.tools import WORKSPACE_TOOLS, swap_tools
 from rqark_sandbox.tools.skill import Skill
 
@@ -112,3 +112,38 @@ def test_the_default_image_is_pinned_by_digest():
     image = Workspace('u1').image
 
     assert image.startswith(config.DEFAULT_IMAGE + '@sha256:')
+
+
+def test_swapping_an_agent_offers_the_skills_of_the_container():
+    from rqark_app.config.default import AGENTS
+
+    from rqark_sandbox import swap_agent
+
+    agent = swap_agent(AGENTS[0], workspace())
+
+    assert 'SkillsPrompt' in [type(prompt).__name__ for prompt in agent.prompts]
+    assert 'skill' in [tool.name for tool in agent.tools]
+
+
+def test_offering_skills_twice_does_not_duplicate_them():
+    from rqark_app.config.default import AGENTS
+
+    from rqark_sandbox import swap_agent
+
+    once = swap_agent(AGENTS[0], workspace())
+    twice = swap_agent(once, workspace())
+
+    assert [type(prompt).__name__ for prompt in twice.prompts].count('SkillsPrompt') == 1
+    assert [tool.name for tool in twice.tools].count('skill') == 1
+
+
+def test_drop_skills_leaves_an_agent_without_them():
+    from rqark_app.config.default import AGENTS
+
+    from rqark_sandbox import drop_skills, offer_skills
+
+    prompts, tools = offer_skills(AGENTS[0].prompts, AGENTS[0].tools, workspace())
+    dropped_prompts, dropped_tools = drop_skills(prompts, tools)
+
+    assert 'SkillsPrompt' not in [type(prompt).__name__ for prompt in dropped_prompts]
+    assert 'skill' not in [tool.name for tool in dropped_tools]
