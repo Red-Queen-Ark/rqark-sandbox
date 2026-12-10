@@ -103,3 +103,12 @@ def test_a_root_that_is_not_there_lists_nothing():
             return Result('', exit_code=1)
 
     assert WorkspaceSkillSource(Missing()).dirs() == []
+
+
+def test_the_default_image_is_pinned_by_digest():
+    from rqark_sandbox import config
+    from rqark_sandbox.workspace import Workspace
+
+    image = Workspace('u1').image
+
+    assert image.startswith(config.DEFAULT_IMAGE + '@sha256:')
