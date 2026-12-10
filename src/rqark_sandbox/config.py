@@ -10,7 +10,7 @@ WORKSPACE_SHELL_MAX_BYTES = _int_env('WORKSPACE_SHELL_MAX_BYTES', str(8 * 1024 *
 
 SKILLS_PATH = '/workspace/.rqark/skills'
 
-DEFAULT_IMAGE = os.getenv('SANDBOX_IMAGE', 'ghcr.io/red-queen-ark/rqark-sandbox-skills')
+DEFAULT_IMAGE = os.getenv('SANDBOX_IMAGE', 'ghcr.io/red-queen-ark/rqark-sandbox')
 DEFAULT_IMAGE_DIGEST = os.getenv('SANDBOX_IMAGE_DIGEST', '')
 
 

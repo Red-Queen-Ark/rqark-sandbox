@@ -46,7 +46,7 @@ Environment variables read by the package:
 | --- | --- | --- |
 | `WORKSPACE_MAX_BYTES` | `104857600` | largest file the workspace will read or write |
 | `WORKSPACE_SHELL_MAX_BYTES` | `8388608` | stdout and stderr cap for one shell call |
-| `SANDBOX_IMAGE` | `ghcr.io/red-queen-ark/rqark-sandbox-skills` | image a new container starts from |
+| `SANDBOX_IMAGE` | `ghcr.io/red-queen-ark/rqark-sandbox` | image a new container starts from |
 | `SANDBOX_IMAGE_DIGEST` | empty | sha256 digest pinned onto that image; a digest wins over the tag |
 
 `Workspace(user_id, image=...)` still takes an image as an argument and wins over both variables.
