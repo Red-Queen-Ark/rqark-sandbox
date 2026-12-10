@@ -1,46 +1,24 @@
-import shlex
+from collections.abc import Sequence
 
-from rqark_app.skills import SKILL_FILE
+from rqark_core.types.prompt import BasePrompt
+from rqark_core.types.tool import BaseTool
 
+from rqark_sandbox.prompts.skills import SkillsPrompt
+from rqark_sandbox.tools.skill import Skill
 from rqark_sandbox.workspace import Workspace
 
-SKILLS_ROOT = '/workspace/.rqark/skills'
-SANDBOX_SOURCE = 'sandbox'
+SKILLS_PROMPT = 'SkillsPrompt'
+SKILL_TOOL = 'skill'
 
 
-class WorkspaceSkillSource:
-    def __init__(self, workspace: Workspace, root: str = SKILLS_ROOT):
-        self.workspace = workspace
-        self.root = root
+def drop_skills(prompts: Sequence[BasePrompt], tools: Sequence[BaseTool]) -> tuple[list[BasePrompt], list[BaseTool]]:
+    kept_prompts = [prompt for prompt in prompts if type(prompt).__name__ != SKILLS_PROMPT]
+    kept_tools = [tool for tool in tools if tool.name != SKILL_TOOL]
+    return kept_prompts, kept_tools
 
-    @property
-    def source(self) -> str:
-        return SANDBOX_SOURCE
 
-    @property
-    def token(self) -> str:
-        return f'{self.source}:{self.workspace.container_name}'
-
-    def dirs(self) -> list[tuple[str, str, float, int]]:
-        script = f"find {shlex.quote(self.root)} -mindepth 2 -maxdepth 2 -type f -name {shlex.quote(SKILL_FILE)} -printf '%h\\0%T@\\0%s\\0'"
-        result = self.workspace.run_shell(script)
-        if result.exit_code != 0:
-            return []
-        fields = result.stdout.split('\0')
-        rows: list[tuple[str, str, float, int]] = []
-        for index in range(0, len(fields) - 3, 3):
-            directory, mtime, size = fields[index : index + 3]
-            if not directory:
-                continue
-            try:
-                rows.append((directory.rsplit('/', 1)[-1], directory, float(mtime), int(size)))
-            except ValueError:
-                continue
-        rows.sort()
-        return rows
-
-    def read(self, directory: str) -> str:
-        result = self.workspace.run_shell(f'cat -- {shlex.quote(f"{directory}/{SKILL_FILE}")}')
-        if result.exit_code != 0:
-            raise OSError(result.stderr.strip() or 'cannot read SKILL.md')
-        return result.stdout
+def offer_skills(prompts: Sequence[BasePrompt], tools: Sequence[BaseTool], workspace: Workspace) -> tuple[list[BasePrompt], list[BaseTool]]:
+    if any(type(prompt).__name__ == SKILLS_PROMPT for prompt in prompts) or any(tool.name == SKILL_TOOL for tool in tools):
+        return [*prompts], [*tools]
+    ordered = sorted([*prompts, SkillsPrompt(workspace)], key=lambda item: item.priority)
+    return ordered, [*tools, Skill(workspace)]

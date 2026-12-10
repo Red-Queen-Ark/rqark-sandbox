@@ -5,12 +5,11 @@ from rqark_app.skills import SkillLoader
 from rqark_app.tools.skill import MAX_BODY_CHARS
 from rqark_core.types.tool import ToolContext
 
-from rqark_sandbox.skills import WorkspaceSkillSource
+from rqark_sandbox.skill_source import WorkspaceSkillSource
 from rqark_sandbox.tools.base import WorkspaceTool
 
 
 class Skill(WorkspaceTool):
-
     @property
     def name(self) -> str:
         return 'skill'
