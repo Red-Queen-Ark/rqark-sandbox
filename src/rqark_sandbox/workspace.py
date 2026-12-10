@@ -16,11 +16,11 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import IO, Any
 
-import docker
 from docker.errors import APIError, DockerException, ImageNotFound, NotFound
 from docker.models.containers import Container
 
-from rqark_sandbox.config import WORKSPACE_MAX_BYTES, WORKSPACE_SHELL_MAX_BYTES
+import docker
+from rqark_sandbox.config import WORKSPACE_MAX_BYTES, WORKSPACE_SHELL_MAX_BYTES, image_ref
 
 
 class WorkspaceError(Exception):
@@ -350,9 +350,9 @@ class Workspace:
     COMPLETE_OUTPUT_BYTES: int = 256 * 1024
     COMPLETE_IGNORED: tuple[str, ...] = ('.git', '.hg', '.svn', '.venv', 'venv', '__pycache__', 'node_modules', 'dist', 'build', '.tox', '.rqark-tmp')
 
-    def __init__(self, user_id: str, image: str = 'ubuntu:24.04', network: str | None = None, memory: str = '1g', nano_cpus: int = 1_000_000_000, pids_limit: int = 256, cap_add: Sequence[str] = (), subdir: str = ''):
+    def __init__(self, user_id: str, image: str | None = None, network: str | None = None, memory: str = '1g', nano_cpus: int = 1_000_000_000, pids_limit: int = 256, cap_add: Sequence[str] = (), subdir: str = ''):
         self.user_id = user_id
-        self.image = image
+        self.image = image or image_ref()
         self.network = network
         self.memory = memory
         self.nano_cpus = nano_cpus

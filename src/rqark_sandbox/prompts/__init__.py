@@ -7,14 +7,16 @@ from rqark_core.types.prompt import BasePrompt
 from rqark_sandbox.prompts.agents_md import AgentsMdPrompt
 from rqark_sandbox.prompts.git_project import GitProjectPrompt
 from rqark_sandbox.prompts.platform import PlatformPrompt
+from rqark_sandbox.prompts.skills import SkillsPrompt
 from rqark_sandbox.workspace import Workspace
 
-__all__ = ['AgentsMdPrompt', 'GitProjectPrompt', 'PROMPTS', 'PlatformPrompt', 'swap_prompts']
+__all__ = ['AgentsMdPrompt', 'GitProjectPrompt', 'PROMPTS', 'PlatformPrompt', 'SkillsPrompt', 'swap_prompts']
 
 PROMPTS: dict[str, Callable[[Workspace], BasePrompt]] = {
     'AgentsMdPrompt': AgentsMdPrompt,
     'GitProjectPrompt': GitProjectPrompt,
     'PlatformPrompt': lambda workspace: PlatformPrompt(),
+    'SkillsPrompt': SkillsPrompt,
     'WorkspacePrompt': lambda workspace: CoreWorkspacePrompt(Path(workspace.workdir)),
 }
 

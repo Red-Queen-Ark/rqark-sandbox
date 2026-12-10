@@ -34,8 +34,8 @@ agent = swap_agent(Wednesday(), workspace)
 | --- | --- |
 | `rqark_sandbox.workspace` | `Workspace`: container lifecycle, file read/write, shell exec, archive, upload and download caps |
 | `rqark_sandbox.project` | `load_project`: the project a session works in |
-| `rqark_sandbox.tools` | `exec`, `read_file`, `write_file`, `edit_file`, `list_dir`, `grep`, `convert_document` and the git tools |
-| `rqark_sandbox.prompts` | `AgentsMdPrompt`, `GitProjectPrompt`, `PlatformPrompt`, workspace prompt |
+| `rqark_sandbox.tools` | `exec`, `read_file`, `write_file`, `edit_file`, `list_dir`, `grep`, `convert_document`, `skill` and the git tools |
+| `rqark_sandbox.prompts` | `AgentsMdPrompt`, `GitProjectPrompt`, `PlatformPrompt`, `SkillsPrompt`, workspace prompt |
 | `rqark_sandbox.swap_agent` | Replaces an agent's tools and prompts with the workspace-backed versions |
 
 ## Configuration
@@ -46,7 +46,13 @@ Environment variables read by the package:
 | --- | --- | --- |
 | `WORKSPACE_MAX_BYTES` | `104857600` | largest file the workspace will read or write |
 | `WORKSPACE_SHELL_MAX_BYTES` | `8388608` | stdout and stderr cap for one shell call |
+| `SANDBOX_IMAGE` | `ghcr.io/red-queen-ark/rqark-sandbox` | image a new container starts from |
+| `SANDBOX_IMAGE_DIGEST` | empty | sha256 digest pinned onto that image; a digest wins over the tag |
 
-The container image is not an environment variable here: `Workspace` takes it as an argument.
+`Workspace(user_id, image=...)` still takes an image as an argument and wins over both variables.
+
+## Skills
+
+Skills live at `/workspace/.rqark/skills`, the volume root, so they survive a project switch and a container rebuild. `SkillsPrompt` lists one line per skill; the `skill` tool returns the body and the directory inside the container, so `read_file` and `exec` reach the rest of the skill tree.
 
 The host needs access to the docker socket, and the image must exist locally.
