@@ -103,15 +103,31 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
 
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - id: merge
         name: Create manifest list and push
         working-directory: /tmp/digests
         run: |
           docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
             $(printf '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@sha256:%s ' *)
-          digest=$(jq -r '.tags[0]' <<< "$DOCKER_METADATA_OUTPUT_JSON" | xargs docker buildx imagetools inspect --format '{{json .Manifest}}' | jq -r '.digest')
+          digest=$(docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }} --format '{{json .Manifest}}' | jq -r '.digest')
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           echo "Pin this digest as SANDBOX_IMAGE_DIGEST: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@$digest" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check both platforms are in the manifest list
+        run: |
+          docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }} --format '{{json .Manifest}}' \
+            | jq -r '.manifests[] | select(.platform.architecture != "unknown") | "\(.platform.os)/\(.platform.architecture)"' \
+            | sort > /tmp/archs
+          cat /tmp/archs
+          for want in linux/amd64 linux/arm64; do
+            grep -qx "$want" /tmp/archs || { echo "::error::the manifest list has no $want"; exit 1; }
+          done
 
       - name: Inspect image
         run: docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}
