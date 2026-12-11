@@ -627,6 +627,61 @@ class Workspace:
         self._commit(staged, target)
         return self._stat(target)
 
+    def put_tree(self, directory: str | None, entries: Sequence[tuple[str, bytes]]) -> Entry:
+        container_path = self.resolve(directory, strict=False) if directory else self.workdir
+        self._put_tree_at(container_path, entries)
+        return self._stat(container_path)
+
+    def _put_tree_at(self, container_path: str, entries: Sequence[tuple[str, bytes]]) -> None:
+        if not self._inside(container_path):
+            raise PathOutsideWorkspaceError(f'path escapes workspace: {container_path}')
+        container = self._ensure()
+        if self._optional(container_path) is None:
+            result = self._raw(f'mkdir -p -- {shlex.quote(container_path)}')
+            if result.exit_code != 0:
+                raise WorkspaceError(f'cannot create directory: {result.stderr.strip()}')
+        parent = self._stat(container_path)
+        if parent.type != 'dir':
+            raise PathNotDirectoryError(f'not a directory: {self._relative(container_path) or "."}')
+        total = sum(len(content) for _, content in entries)
+        if total > WORKSPACE_MAX_BYTES:
+            raise FileTooLargeError(f'directory is too large: {self._relative(container_path) or "."}')
+        for relative, _ in entries:
+            for part in relative.split('/'):
+                if part in ('', '.', '..') or '\x00' in part:
+                    raise PathOutsideWorkspaceError(f'invalid path in directory: {relative!r}')
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode='w') as tar:
+            now = int(time.time())
+            for relative, content in entries:
+                info = tarfile.TarInfo(relative.rstrip('/'))
+                info.size = len(content)
+                info.mtime = now
+                info.mode = 0o644
+                tar.addfile(info, io.BytesIO(content))
+        buffer.seek(0)
+        if not container.put_archive(container_path, buffer):
+            raise WorkspaceError(f'cannot write directory: {self._relative(container_path) or "."}')
+
+    def stage_tree(self, entries: Sequence[tuple[str, bytes]]) -> str:
+        self._ensure()
+        temp_dir = posixpath.join(self.WORKDIR, '.rqark-tmp', uuid.uuid4().hex)
+        result = self._raw(f'mkdir -p {shlex.quote(temp_dir)}')
+        if result.exit_code != 0:
+            raise WorkspaceError(f'cannot stage directory: {result.stderr.strip()}')
+        try:
+            self._put_tree_at(temp_dir, entries)
+        except BaseException:
+            self._raw(f'rm -rf -- {shlex.quote(temp_dir)}')
+            raise
+        return temp_dir
+
+    def commit_tree(self, staged: str, target: str) -> None:
+        result = self._raw(f'mkdir -p -- {shlex.quote(posixpath.dirname(target))} && rm -rf -- {shlex.quote(target)} && mv -f -- {shlex.quote(staged)} {shlex.quote(target)}')
+        self._raw(f'rm -rf -- {shlex.quote(posixpath.dirname(staged))}')
+        if result.exit_code != 0:
+            raise WorkspaceError(f'cannot move directory into place: {result.stderr.strip()}')
+
     def put(self, path: str | None, source: IO[bytes], size: int, *, overwrite: bool = True, if_unmodified_since: float | None = None) -> Entry:
         raw = self.api_path(path)
         if raw == self.workdir:
