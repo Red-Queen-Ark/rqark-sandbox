@@ -160,3 +160,71 @@ def test_a_corrupt_archive_is_a_workspace_error_not_a_crash():
 
     with pytest.raises(ws.WorkspaceError):
         workspace._read_bytes('/workspace/a.txt')
+
+class _FakeContainer:
+    def __init__(self):
+        self.written = []
+
+    def put_archive(self, path, data):
+        import io
+        import tarfile
+
+        files = {}
+        with tarfile.open(fileobj=io.BytesIO(data.read()), mode="r") as tar:
+            for member in tar:
+                handle = tar.extractfile(member)
+                files[member.name] = handle.read() if handle else b""
+        self.written.append((path, files))
+        return True
+
+
+def _tree_workspace(container):
+    from rqark_sandbox import workspace as ws
+
+    workspace = ws.Workspace("u1")
+    scripts = []
+    workspace._ensure = lambda: container
+    workspace.resolve = lambda path, strict=True: f"/workspace/{path}" if path else "/workspace"
+
+    def raw(script, cwd=None):
+        scripts.append(script)
+        stdout = "d\x004096\x001700000000.0\x00\x00\x00" if script.startswith("find") else ""
+        return type("R", (), {"exit_code": 0, "stdout": stdout, "stderr": ""})()
+
+    workspace._raw = raw
+    return workspace, scripts
+
+
+def test_put_tree_writes_every_entry_in_one_archive():
+    container = _FakeContainer()
+    workspace, _scripts = _tree_workspace(container)
+
+    workspace.put_tree("skills/pdf-forms", [("SKILL.md", b"# body"), ("scripts/fill.py", b"print(1)")])
+
+    assert len(container.written) == 1
+    path, files = container.written[0]
+    assert path == "/workspace/skills/pdf-forms"
+    assert files == {"SKILL.md": b"# body", "scripts/fill.py": b"print(1)"}
+
+
+def test_put_tree_refuses_an_entry_that_climbs_out():
+    container = _FakeContainer()
+    workspace, _scripts = _tree_workspace(container)
+
+    with pytest.raises(PathOutsideWorkspaceError):
+        workspace.put_tree("skills/x", [("../escape.py", b"x")])
+    assert container.written == []
+
+
+def test_stage_tree_returns_one_directory_and_commit_moves_it_in_one_command():
+    container = _FakeContainer()
+    workspace, scripts = _tree_workspace(container)
+
+    staged = workspace.stage_tree([("SKILL.md", b"# body")])
+    workspace.commit_tree(staged, "/workspace/skills/pdf-forms")
+
+    assert staged.startswith("/workspace/.rqark-tmp/")
+    moves = [script for script in scripts if "mv -f" in script]
+    assert len(moves) == 1
+    assert moves[0].count("&&") == 2
+    assert "/workspace/skills/pdf-forms" in moves[0]
