@@ -199,17 +199,13 @@ Notable behaviours:
 - **Code quality tools:** `ruff` (line-length 240, single quotes, rules E/F/I/N/W, project Python target), `ty` (primary type checker, excludes tests), `pyright` and `mypy` (secondary), per `AGENTS.md`: `uv run ruff check --fix` and `uv run ty check --fix`, occasionally `uv run pyright` / `uv run mypy`.
 - **Conventions:** No code comments allowed (`AGENTS.md`); commits follow `type(scope): subject`, merge commits only, no squash/rebase merge, no `git revert`; branch names `type/short-topic`; PRs with What/Why/Verify sections.
 
-## 9. Future Considerations / Roadmap
-
-TBD — no roadmap is documented in the repository.
-
-## 10. Project Identification
+## 9. Project Identification
 
 - **Project Name:** rqark-sandbox (Red Queen Ark Sandbox)
 - **Primary Contact/Team:** TBD
 - **License:** MIT
 
-## 11. Glossary / Acronyms
+## 10. Glossary / Acronyms
 
 | Term | Meaning |
 | --- | --- |
