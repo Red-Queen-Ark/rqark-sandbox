@@ -171,8 +171,8 @@ Notable behaviours:
 ## 6. Deployment & Infrastructure
 
 - **Cloud provider:** TBD (not stated in the repository). Container registry is GitHub Container Registry (`ghcr.io`).
-- **CI/CD (GitHub Actions — `.github/workflows/image.yml`):** on `v*` tags or manual dispatch, builds `docker/Dockerfile` for `linux/amd64` and `linux/arm64`, pushes by digest, then creates and verifies a multi-arch manifest with semver tags `{{version}}` and `{{major}}.{{minor}}`, and prints the digest to pin as `SANDBOX_IMAGE_DIGEST`.
-- **CI/CD (Gitea Actions — `.gitea/workflows/pypi-hub.yaml`):** on `v*` tags or manual dispatch, installs uv and the project's Python version, runs `uv build` and `uv publish` to PyPI using `secrets.PYPI_API_TOKEN`.
+- **CI/CD (GitHub Actions - `.github/workflows/image.yml`):** on `v*` tags or manual dispatch, builds `docker/Dockerfile` for `linux/amd64` and `linux/arm64`, pushes by digest, then creates and verifies a multi-arch manifest with semver tags `{{version}}` and `{{major}}.{{minor}}`, and prints the digest to pin as `SANDBOX_IMAGE_DIGEST`.
+- **CI/CD (Gitea Actions - `.gitea/workflows/pypi-hub.yaml`):** on `v*` tags or manual dispatch, installs uv and the project's Python version, runs `uv build` and `uv publish` to PyPI using `secrets.PYPI_API_TOKEN`.
 - **Release process:** per `CONTRIBUTING.md`, SemVer, tags `vX.Y.Z` on `main`, pre-release flag for pre-1.0 releases, release notes grouped Added/Changed/Fixed/Removed.
 - **Monitoring:** TBD (none found in the repository).
 
