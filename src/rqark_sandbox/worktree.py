@@ -1,15 +1,18 @@
 import asyncio
+import logging
+import math
 import posixpath
 import re
 import shlex
 import weakref
 
-from rqark_sandbox.workspace import ShellResult, Workspace, _clean_subdir
+from rqark_sandbox.workspace import ShellResult, Workspace, _clean_subdir, _client_instance
 
 WORKTREES_DIR = '.rqark/worktrees'
 WORKTREE_TIMEOUT = 120
 _NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$')
 _locks: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, dict[str, asyncio.Lock]] = weakref.WeakKeyDictionary()
+logger = logging.getLogger(__name__)
 
 
 class WorktreeError(Exception):
@@ -144,6 +147,71 @@ async def ensure_worktree(workspace: Workspace, repo: str, name: str) -> str | N
     if not await is_repository(workspace, repo):
         return None
     return await add_worktree(workspace, repo, name)
+
+
+def running_sandbox_users() -> list[str]:
+    """User ids of the sandbox containers that are running on this host.
+
+    A stopped container's worktrees are left alone: touching one would wake the
+    container for a sweep that can wait until the user's next run.
+    """
+    try:
+        containers = _client_instance().containers.list(filters={'label': 'rqark.sandbox=1', 'status': 'running'})
+    except Exception:
+        logger.warning('cannot list running sandboxes', exc_info=True)
+        return []
+    users: list[str] = []
+    for container in containers:
+        user = (container.labels or {}).get('rqark.user')
+        if user and user not in users:
+            users.append(user)
+    return users
+
+
+async def _touched_since(workspace: Workspace, path: str, seconds: float) -> bool:
+    minutes = max(1, math.ceil(seconds / 60))
+    result = await workspace.shell(f'find {shlex.quote(path)} -mmin -{minutes} -print -quit', cwd=Workspace.WORKDIR)
+    if result.exit_code != 0:
+        return True
+    return bool(result.stdout.strip())
+
+
+async def _dirty(workspace: Workspace, path: str) -> bool:
+    result = await _git(workspace, path, ['status', '--porcelain'])
+    if result.exit_code != 0:
+        return True
+    return bool(result.stdout.strip())
+
+
+async def reap_worktrees(workspace: Workspace, repo: str, max_age: float) -> tuple[list[str], list[str]]:
+    """Removes the stale, clean worktrees under WORKTREES_DIR and returns both lists.
+
+    A worktree touched within max_age is kept: a running run's checkout must not
+    be pulled out from under it. A stale worktree with uncommitted changes is
+    kept as well, because a dirty tree is work nobody has committed yet. A
+    registration whose directory is already gone is removed and pruned. The main
+    checkout and anything outside WORKTREES_DIR are never touched. Returns
+    (removed names, kept names).
+    """
+    root = posixpath.join(Workspace.WORKDIR, WORKTREES_DIR)
+    removed: list[str] = []
+    kept: list[str] = []
+    for path in await list_worktrees(workspace, repo):
+        if path == root or posixpath.dirname(path) != root:
+            continue
+        name = posixpath.basename(path)
+        exists = await workspace.shell(f'[ -e {shlex.quote(path)} ]', cwd=Workspace.WORKDIR)
+        if exists.exit_code == 0 and (await _touched_since(workspace, path, max_age) or await _dirty(workspace, path)):
+            kept.append(name)
+            continue
+        try:
+            await remove_worktree(workspace, repo, name, force=True)
+        except WorktreeError:
+            kept.append(name)
+            continue
+        removed.append(name)
+    await _git(workspace, _repo(workspace, repo), ['worktree', 'prune'])
+    return removed, kept
 
 
 async def remove_worktree(workspace: Workspace, repo: str, name: str, *, force: bool = False) -> None:
