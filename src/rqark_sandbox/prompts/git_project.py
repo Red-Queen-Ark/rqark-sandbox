@@ -20,7 +20,7 @@ class GitProjectPrompt(BasePrompt):
 
     async def _is_git_project(self) -> bool:
         marker = shlex.quote(self.workspace.workdir + '/.git')
-        result: ShellResult = await self.workspace.shell(f'[ -d {marker} ]')
+        result: ShellResult = await self.workspace.shell(f'[ -e {marker} ]')
         return result.exit_code == 0
 
     async def get_messages(self, ctx: PromptContext | None = None) -> str | None:

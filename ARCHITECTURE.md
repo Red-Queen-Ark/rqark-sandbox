@@ -20,6 +20,7 @@ rqark-sandbox/
 │   ├── project.py                   # Project loading from data cloud
 │   ├── skills.py                    # drop_skills / offer_skills
 │   ├── workspace.py                 # Workspace: container lifecycle, file I/O, shell exec, redaction
+│   ├── worktree.py                  # git worktrees: add, ensure, remove, list, is_repository
 │   ├── prompts/                     # Sandbox prompt replacements and PROMPTS registry
 │   └── tools/
 │       ├── __init__.py              # WORKSPACE_TOOLS registry, build_workspace_tools, swap_tools
@@ -195,7 +196,7 @@ Notable behaviours:
   - `uv add rqark-sandbox` or `pip install rqark-sandbox`.
   - Build the image with `docker build -f docker/Dockerfile -t ghcr.io/red-queen-ark/rqark-sandbox .` (or pull from GHCR).
   - Quick start: create `Workspace('user-1', image=...)`, `await workspace.ensure()`, `swap_agent(Wednesday(), workspace)`.
-- **Testing framework:** `pytest` (`testpaths = ["tests"]`, `asyncio_mode = "auto"`), `pytest-asyncio`; test files `test_convert_document.py`, `test_project.py`, `test_skills.py`, `test_workspace.py`.
+- **Testing framework:** `pytest` (`testpaths = ["tests"]`, `asyncio_mode = "auto"`), `pytest-asyncio`; test files `test_convert_document.py`, `test_project.py`, `test_skills.py`, `test_workspace.py`, `test_worktree.py`.
 - **Code quality tools:** `ruff` (line-length 240, single quotes, rules E/F/I/N/W, project Python target), `ty` (primary type checker, excludes tests), `pyright` and `mypy` (secondary), per `AGENTS.md`: `uv run ruff check --fix` and `uv run ty check --fix`, occasionally `uv run pyright` / `uv run mypy`.
 - **Conventions:** No code comments allowed (`AGENTS.md`); commits follow `type(scope): subject`, merge commits only, no squash/rebase merge, no `git revert`; branch names `type/short-topic`; PRs with What/Why/Verify sections.
 
