@@ -15,7 +15,7 @@ classifiers = [
 ]
 dependencies = [
     "docker>=7.2.0",
-    "rqark-app==0.16.1",
+    "rqark-app==0.16.2",
     "rqark-core==0.5.10",
 ]
 
