@@ -36,7 +36,7 @@ class Exec(WorkspaceTool):
                     'type': 'object',
                     'properties': {
                         'command': {'type': 'string', 'description': ('The shell command to execute. e.g. "ls -la" or "python script.py". Supports pipes and redirects via shell when metacharacters are present.')},
-                        'working_dir': {'type': 'string', 'description': 'Optional working directory. Defaults to the workspace root.'},
+                        'working_dir': {'type': 'string', 'description': 'Optional working directory, relative to the project directory. Defaults to the project directory.'},
                         'timeout': {'type': 'integer', 'description': f'Timeout in seconds (default {DEFAULT_TIMEOUT}, max {MAX_TIMEOUT}).'},
                     },
                     'required': ['command'],

@@ -32,7 +32,7 @@ class Grep(WorkspaceTool):
                     'type': 'object',
                     'properties': {
                         'pattern': {'type': 'string', 'description': 'Regular expression to search for'},
-                        'path': {'type': 'string', 'description': 'File or directory to search (defaults to workspace root)'},
+                        'path': {'type': 'string', 'description': 'File or directory to search, relative to the project directory (defaults to the project directory)'},
                         'include': {'type': 'string', 'description': 'Glob pattern to filter files, e.g. *.py'},
                     },
                     'required': ['pattern'],
