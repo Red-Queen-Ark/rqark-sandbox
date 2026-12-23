@@ -133,6 +133,12 @@ Notable behaviours:
 - **Technologies:** `rqark-app` data cloud client.
 - **Deployment:** Host process.
 
+### 3.5b Git worktrees (`rqark_sandbox.worktree`)
+
+- **Description:** Gives each task run its own git checkout. `is_repository(workspace, repo)` checks that the named directory is the top of a working tree; `add_worktree(workspace, repo, name)` runs `git worktree add` to put a checkout at `/workspace/.rqark/worktrees/<name>` on branch `rqark/<name>`, reusing the branch (and a live worktree already at that path) when they exist, and refusing a repository anchored at the workspace root where there is nowhere to put one; `ensure_worktree` does the repository check and the add in one call, returning the workspace subdir or `None`; `remove_worktree` removes the checkout and its registration while keeping the branch, leaving a dirty tree alone unless forced; `list_worktrees` returns every path git lists for the repo; `reap_worktrees(workspace, repo, max_age, skip=...)` removes the stale, clean worktrees under `.rqark/worktrees` and returns the removed and kept names, keeping any name in `skip`; `running_sandbox_users()` lists the users whose sandbox containers are running on this host.
+- **Technologies:** container `git`, `Workspace.shell`, per-container `asyncio.Lock`, docker-py container listing.
+- **Deployment:** Host process. The runner calls `ensure_worktree` before `swap_agent` and `remove_worktree` in `finally`; `rqark-task`'s reaper calls `reap_worktrees` for each running sandbox.
+
 ### 3.6 Configuration (`rqark_sandbox.config`)
 
 - **Description:** Reads environment variables and resolves the image reference with an optional sha256 digest (digest wins over tag).
@@ -196,7 +202,7 @@ Notable behaviours:
   - `uv add rqark-sandbox` or `pip install rqark-sandbox`.
   - Build the image with `docker build -f docker/Dockerfile -t ghcr.io/red-queen-ark/rqark-sandbox .` (or pull from GHCR).
   - Quick start: create `Workspace('user-1', image=...)`, `await workspace.ensure()`, `swap_agent(Wednesday(), workspace)`.
-- **Testing framework:** `pytest` (`testpaths = ["tests"]`, `asyncio_mode = "auto"`), `pytest-asyncio`; test files `test_convert_document.py`, `test_project.py`, `test_skills.py`, `test_workspace.py`, `test_worktree.py`.
+- **Testing framework:** `pytest` (`testpaths = ["tests"]`, `asyncio_mode = "auto"`), `pytest-asyncio`; test files `test_convert_document.py`, `test_project.py`, `test_skills.py`, `test_workspace.py`, `test_worktree.py`, `test_worktree_reaper.py`.
 - **Code quality tools:** `ruff` (line-length 240, single quotes, rules E/F/I/N/W, project Python target), `ty` (primary type checker, excludes tests), `pyright` and `mypy` (secondary), per `AGENTS.md`: `uv run ruff check --fix` and `uv run ty check --fix`, occasionally `uv run pyright` / `uv run mypy`.
 - **Conventions:** No code comments allowed (`AGENTS.md`); commits follow `type(scope): subject`, merge commits only, no squash/rebase merge, no `git revert`; branch names `type/short-topic`; PRs with What/Why/Verify sections.
 
