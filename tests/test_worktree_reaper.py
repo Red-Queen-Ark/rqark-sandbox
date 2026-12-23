@@ -147,3 +147,20 @@ async def test_a_nested_path_outside_the_worktrees_root_is_left_alone():
     assert removed == []
     assert kept == []
     assert not any('worktree remove' in command for command in workspace.commands)
+
+
+async def test_a_skipped_worktree_is_kept_however_stale_it_is():
+    workspace = FakeWorkspace(
+        {
+            'worktree list --porcelain': result(0, f'worktree {STALE}\n'),
+            f'[ -e {STALE} ]': result(0),
+            f'find {STALE}': result(0, ''),
+            f'-C {STALE} status --porcelain': result(0, ''),
+        }
+    )
+
+    removed, kept = await reaper(workspace, 'repos/me/project', 3600, skip={'run-old'})
+
+    assert removed == []
+    assert kept == ['run-old']
+    assert not any('worktree remove' in command for command in workspace.commands)

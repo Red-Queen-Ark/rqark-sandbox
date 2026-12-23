@@ -5,6 +5,7 @@ import posixpath
 import re
 import shlex
 import weakref
+from collections.abc import Collection
 
 from rqark_sandbox.workspace import ShellResult, Workspace, _clean_subdir, _client_instance
 
@@ -183,16 +184,18 @@ async def _dirty(workspace: Workspace, path: str) -> bool:
     return bool(result.stdout.strip())
 
 
-async def reap_worktrees(workspace: Workspace, repo: str, max_age: float) -> tuple[list[str], list[str]]:
+async def reap_worktrees(workspace: Workspace, repo: str, max_age: float, *, skip: Collection[str] = ()) -> tuple[list[str], list[str]]:
     """Removes the stale, clean worktrees under WORKTREES_DIR and returns both lists.
 
     A worktree touched within max_age is kept: a running run's checkout must not
     be pulled out from under it. A stale worktree with uncommitted changes is
-    kept as well, because a dirty tree is work nobody has committed yet. A
-    registration whose directory is already gone is removed and pruned. The main
-    checkout and anything outside WORKTREES_DIR are never touched. Returns
-    (removed names, kept names).
+    kept as well, because a dirty tree is work nobody has committed yet. A name
+    in skip is kept too, which is how a caller protects the sessions that are
+    live right now. A registration whose directory is already gone is removed
+    and pruned. The main checkout and anything outside WORKTREES_DIR are never
+    touched. Returns (removed names, kept names).
     """
+    protected = set(skip)
     root = posixpath.join(Workspace.WORKDIR, WORKTREES_DIR)
     removed: list[str] = []
     kept: list[str] = []
@@ -200,6 +203,9 @@ async def reap_worktrees(workspace: Workspace, repo: str, max_age: float) -> tup
         if path == root or posixpath.dirname(path) != root:
             continue
         name = posixpath.basename(path)
+        if name in protected:
+            kept.append(name)
+            continue
         exists = await workspace.shell(f'[ -e {shlex.quote(path)} ]', cwd=Workspace.WORKDIR)
         if exists.exit_code == 0 and (await _touched_since(workspace, path, max_age) or await _dirty(workspace, path)):
             kept.append(name)
