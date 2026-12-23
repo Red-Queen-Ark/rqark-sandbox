@@ -37,7 +37,7 @@ class ListDir(WorkspaceTool):
             'function': {
                 'name': self.name,
                 'description': 'List the entries of a directory in the sandbox workspace. Subdirectories are suffixed with a trailing slash.',
-                'parameters': {'type': 'object', 'properties': {'path': {'type': 'string', 'description': 'Directory path to list (defaults to workspace root)'}}, 'required': []},
+                'parameters': {'type': 'object', 'properties': {'path': {'type': 'string', 'description': 'Directory path to list, relative to the project directory (defaults to the project directory)'}}, 'required': []},
             },
         }
 

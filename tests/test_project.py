@@ -115,3 +115,14 @@ def test_an_unknown_prompt_is_left_alone():
 
     prompt = Other()
     assert swap_prompts([prompt], Workspace('u1'))[0] is prompt
+
+
+def test_the_path_tools_point_at_the_project_directory_descriptions():
+    from rqark_sandbox.tools import Exec, Grep, ListDir
+
+    workspace = Workspace('u1', subdir='acme/api')
+    for tool in (Exec(workspace), Grep(workspace), ListDir(workspace)):
+        properties = tool.get_openai_schema()['function']['parameters']['properties']
+        texts = [item.get('description', '') for item in properties.values()]
+        assert any('project directory' in text for text in texts), (tool.name, texts)
+        assert not any('workspace root' in text for text in texts), (tool.name, texts)
