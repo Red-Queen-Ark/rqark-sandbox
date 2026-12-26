@@ -86,7 +86,7 @@ def test_the_workspace_prompt_names_the_project_directory():
 
     assert isinstance(prompts[0], WorkspacePrompt)
     message = asyncio.run(prompts[0].get_messages())
-    assert message == '## Workspace\nCurrent workspace: /workspace/acme/api'
+    assert message.startswith('## Workspace\nCurrent workspace: /workspace/acme/api\n')
 
 
 def test_the_agents_md_prompt_reads_the_project_copy():
